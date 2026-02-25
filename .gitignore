@@ -1,0 +1,15 @@
+# Dossier dépendances
+node_modules/
+
+# Fichiers d'environnement
+.env
+
+
+# Logs
+*.log
+
+# Dossier build
+dist/
+data/
+/venv
+Articles/
