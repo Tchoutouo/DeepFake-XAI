@@ -275,6 +275,26 @@ def get_simplified_splicing_explanation(results):
     # Bordures
     if techniques.get('edges', {}).get('artifact_score', 0) > 30:
         explanations.append("✂️ **Contours anormaux** : Certains objets ont des contours trop nets ou flous, typiques d'un détourage.")
+    
+    # DCT Spectral (NOUVEAU)
+    dct = techniques.get('dct_spectral', {})
+    if dct.get('dct_score', 0) > 40:
+        explanations.append(dct.get('description_public', "📊 **Fréquences suspectes** : Les détails fins de l'image ne sont pas naturels."))
+    
+    # Co-occurrence (NOUVEAU)
+    cooc = techniques.get('cooccurrence', {})
+    if cooc.get('cooccurrence_score', 0) > 40:
+        explanations.append(cooc.get('description_public', "🔲 **Transitions anormales** : Les transitions entre pixels adjacents sont anormalement lisses."))
+    
+    # Coding Cost Gap (NOUVEAU)
+    ccg = techniques.get('coding_gap', {})
+    if ccg.get('coding_gap_score', 0) > 40:
+        explanations.append(ccg.get('description_public', "🧮 **Image surprenante** : L'image diffère statistiquement de ce qu'on attend d'une photo réelle."))
+    
+    # Accord inter-techniques
+    agreement = results.get('technique_agreement', {})
+    if agreement.get('agreement_rate', 0) >= 0.5:
+        explanations.append(f"🤝 **Convergence forte** : {agreement.get('positive_count', 0)} techniques sur {agreement.get('total', 0)} signalent des anomalies, ce qui renforce la confiance du diagnostic.")
 
     if not explanations and score >= 25:
         explanations.append("⚠️ Plusieurs petites anomalies mathématiques suggèrent une manipulation.")
@@ -819,6 +839,7 @@ if uploaded_file is not None:
                 
                 technique_results = splicing_results.get('technique_results', {})
                 
+                # Ligne 1: 4 techniques principales
                 cols = st.columns(4)
                 
                 score_mapping = {
@@ -835,6 +856,7 @@ if uploaded_file is not None:
                             delta_text = "OK" if score < 25 else ("Suspect" if score < 50 else "Alerte")
                             st.metric(name, f"{score:.1f}", delta=delta_text, delta_color="inverse" if score > 30 else "normal")
                 
+                # Ligne 2: 3 techniques classiques
                 cols2 = st.columns(3)
                 score_mapping2 = {
                     'edges': ('✂️ Bordures', 'artifact_score'),
@@ -848,6 +870,43 @@ if uploaded_file is not None:
                         with cols2[i % 3]:
                             delta_text = "OK" if score < 25 else ("Suspect" if score < 50 else "Alerte")
                             st.metric(name, f"{score:.1f}", delta=delta_text, delta_color="inverse" if score > 30 else "normal")
+                
+                # Ligne 3: 3 nouvelles techniques avancées (V9)
+                st.markdown("#### 🔬 Techniques Avancées (V9)")
+                cols3 = st.columns(3)
+                score_mapping3 = {
+                    'dct_spectral': ('📊 DCT Spectral', 'dct_score'),
+                    'cooccurrence': ('🔲 Co-occurrence', 'cooccurrence_score'),
+                    'coding_gap': ('🧮 Coût Codage (ZED)', 'coding_gap_score'),
+                }
+                
+                for i, (key, (name, score_key)) in enumerate(score_mapping3.items()):
+                    if key in technique_results:
+                        score = technique_results[key].get(score_key, 0)
+                        with cols3[i % 3]:
+                            delta_text = "OK" if score < 25 else ("Suspect" if score < 50 else "Alerte")
+                            st.metric(name, f"{score:.1f}", delta=delta_text, delta_color="inverse" if score > 30 else "normal")
+                            # Afficher la description selon le niveau
+                            if display_mode == "Grand Public 🟢":
+                                desc_key = 'description_public'
+                            else:
+                                desc_key = 'description_expert'
+                            desc = technique_results[key].get(desc_key, '')
+                            if desc:
+                                st.caption(desc)
+                
+                # Accord inter-techniques
+                agreement = splicing_results.get('technique_agreement', {})
+                if agreement:
+                    ag_rate = agreement.get('agreement_rate', 0)
+                    ag_count = agreement.get('positive_count', 0)
+                    ag_total = agreement.get('total', 0)
+                    ag_level = agreement.get('level', 'N/A')
+                    
+                    if ag_rate >= 0.3:
+                        st.info(f"🤝 **Accord inter-techniques** : {ag_count}/{ag_total} techniques signalent des anomalies — Convergence: **{ag_level}** ({ag_rate*100:.0f}%)")
+                    else:
+                        st.success(f"🤝 **Accord inter-techniques** : Seulement {ag_count}/{ag_total} techniques signalent des anomalies — Convergence: **{ag_level}**")
                 
                 st.markdown("---")
                 

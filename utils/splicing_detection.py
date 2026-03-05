@@ -1,9 +1,12 @@
 """
-ForensicAI V8 - Module de Détection de Splicing/Manipulation
+ForensicAI V9 - Module de Détection de Splicing/Manipulation
 ============================================================
 
-Ce module implémente 7 techniques avancées pour détecter les manipulations 
+Ce module implémente 10 techniques avancées pour détecter les manipulations 
 partielles d'images (splicing IA/réel).
+
+Techniques 1-7: Originales (illumination, ELA, bruit, bords, texture, JPEG, copy-move)
+Techniques 8-10: Nouvelles (DCT spectrale, co-occurrence, coût de codage ZED)
 """
 
 import numpy as np
@@ -584,6 +587,8 @@ def analyze_splicing(image: Image.Image) -> Dict:
     Returns:
         Dict avec résultats complets et verdict
     """
+    from .advanced_forensics import analyze_dct_spectral, analyze_cooccurrence, analyze_coding_cost_gap, compute_technique_agreement
+    
     # Conversion
     img_rgb = np.array(image.convert('RGB'))
     
@@ -611,18 +616,48 @@ def analyze_splicing(image: Image.Image) -> Dict:
     # Technique 7: Copy-Move
     results['copy_move'] = detect_copy_move(img_rgb)
     
-    # Calcul du score global de manipulation
+    # Technique 8: Analyse Spectrale DCT (NOUVEAU - inspiré littérature)
+    results['dct_spectral'] = analyze_dct_spectral(img_rgb)
+    
+    # Technique 9: Matrice de Co-occurrence (NOUVEAU - Goebel et al.)
+    results['cooccurrence'] = analyze_cooccurrence(img_rgb)
+    
+    # Technique 10: Écart Coût de Codage (NOUVEAU - inspiré ZED)
+    results['coding_gap'] = analyze_coding_cost_gap(img_rgb)
+    
+    # Calcul du score global de manipulation (10 techniques, poids redistribués)
     scores = [
-        results['illumination']['coherence_score'] * 0.20,
-        results['ela_zonal']['inconsistency_score'] * 0.20,
-        results['noise']['coherence_score'] * 0.15,
-        results['edges']['artifact_score'] * 0.10,
-        results['texture']['coherence_score'] * 0.15,
-        results['jpeg_ghosts']['ghost_score'] * 0.10,
-        results['copy_move']['copy_move_score'] * 0.10
+        results['illumination']['coherence_score'] * 0.14,
+        results['ela_zonal']['inconsistency_score'] * 0.14,
+        results['noise']['coherence_score'] * 0.10,
+        results['edges']['artifact_score'] * 0.07,
+        results['texture']['coherence_score'] * 0.10,
+        results['jpeg_ghosts']['ghost_score'] * 0.07,
+        results['copy_move']['copy_move_score'] * 0.08,
+        results['dct_spectral']['dct_score'] * 0.12,
+        results['cooccurrence']['cooccurrence_score'] * 0.08,
+        results['coding_gap']['coding_gap_score'] * 0.10,
     ]
     
     global_score = sum(scores)
+    
+    # Accord inter-techniques (bonus de confiance)
+    all_technique_scores = [
+        results['illumination']['coherence_score'],
+        results['ela_zonal']['inconsistency_score'],
+        results['noise']['coherence_score'],
+        results['edges']['artifact_score'],
+        results['texture']['coherence_score'],
+        results['jpeg_ghosts']['ghost_score'],
+        results['copy_move']['copy_move_score'],
+        results['dct_spectral']['dct_score'],
+        results['cooccurrence']['cooccurrence_score'],
+        results['coding_gap']['coding_gap_score'],
+    ]
+    agreement = compute_technique_agreement(all_technique_scores, threshold=40.0)
+    
+    # Appliquer le bonus d'accord
+    global_score = min(100, global_score + agreement['confidence_bonus'])
     
     # Collecte des régions suspectes
     all_suspect_regions = []
@@ -665,5 +700,6 @@ def analyze_splicing(image: Image.Image) -> Dict:
         'technique_results': results,
         'suspect_regions': all_suspect_regions,
         'combined_heatmap': combined_heatmap,
+        'technique_agreement': agreement,
         'image_rgb': img_rgb
     }

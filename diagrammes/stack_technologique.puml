@@ -1,0 +1,60 @@
+@startuml Stack_Technologique_ForensicAI_V9
+
+title **ForensicAI — Stack Technologique**
+
+skinparam backgroundColor #FEFEFE
+skinparam shadowing true
+skinparam roundcorner 15
+
+skinparam package {
+    BackgroundColor<<frontend>> #E3F2FD
+    BorderColor<<frontend>> #1565C0
+    BackgroundColor<<backend>> #E8F5E9
+    BorderColor<<backend>> #2E7D32
+    BackgroundColor<<external>> #FFF3E0
+    BorderColor<<external>> #E65100
+    FontSize 14
+    FontStyle bold
+}
+
+skinparam component {
+    BackgroundColor #FFFFFF
+    BorderColor #37474F
+    FontSize 12
+    FontColor #212121
+}
+
+skinparam arrow {
+    Color #546E7A
+    Thickness 2
+}
+
+package "Couche Présentation" <<frontend>> {
+    component [Streamlit 1.30+] as ST #BBDEFB
+    component [Matplotlib] as MPL #BBDEFB
+}
+
+package "Couche Traitement" <<backend>> {
+    component [NumPy] as NP #C8E6C9
+    component [OpenCV] as CV #C8E6C9
+    component [SciPy] as SP #C8E6C9
+    component [scikit-image] as SK #C8E6C9
+    component [Pillow] as PIL #C8E6C9
+}
+
+package "Services Externes" <<external>> {
+    component [SerpApi\n(Recherche inversée)] as SERP #FFE0B2
+    component [ImgBB\n(Upload temporaire)] as IMGBB #FFE0B2
+}
+
+' === Relations ===
+ST --> NP : utilise
+ST --> MPL : génère\ngraphiques
+NP --> CV : traitement\nd'image
+NP --> SP : calculs\nscientifiques
+NP --> SK : features\ntexture/bruit
+ST --> PIL : chargement\nimages
+ST -down-> SERP : HTTPS
+ST -down-> IMGBB : HTTPS
+
+@enduml

@@ -1,0 +1,92 @@
+@startuml Diagramme_Cas_Utilisation_ForensicAI_V9
+
+title **ForensicAI — Diagramme de Cas d'Utilisation**
+
+skinparam backgroundColor #FEFEFE
+skinparam shadowing true
+skinparam roundcorner 15
+
+skinparam usecase {
+    BackgroundColor #E3F2FD
+    BorderColor #1565C0
+    FontSize 12
+    FontColor #212121
+}
+
+skinparam actor {
+    FontSize 13
+    FontStyle bold
+}
+
+skinparam rectangle {
+    BackgroundColor #F5F5F5
+    BorderColor #37474F
+    FontSize 16
+    FontStyle bold
+}
+
+' === Acteurs ===
+actor "Grand Public" as GP #90CAF9
+actor "Expert" as EX #A5D6A7
+actor "SerpApi" as API #FFE082
+
+' === Système ===
+rectangle "ForensicAI V9" {
+
+    usecase "Uploader une image\n(JPG / PNG / WebP)" as UC1
+    usecase "Analyser authenticité IA\n(Moteur V7)" as UC2
+    usecase "Détecter manipulations\n(Moteur V8/V9)" as UC3
+    usecase "Rechercher image\nen ligne" as UC4
+    usecase "Visualiser heatmap\net régions suspectes" as UC5
+    usecase "Consulter explications\n(Grand Public / Expert)" as UC6
+    usecase "Exporter rapport\nvisuel complet" as UC7
+    usecase "Configurer\nclé API SerpApi" as UC8
+    usecase "Changer mode\nd'affichage" as UC9
+}
+
+' === Relations Grand Public ===
+GP --> UC1
+GP --> UC2
+GP --> UC3
+GP --> UC4
+GP --> UC6
+GP --> UC9
+
+' === Relations Expert ===
+EX --> UC1
+EX --> UC2
+EX --> UC3
+EX --> UC4
+EX --> UC5
+EX --> UC6
+EX --> UC7
+EX --> UC8
+EX --> UC9
+
+' === Relations Système -> API ===
+UC4 --> API : <<utilise>>
+
+' ' === Notes ===
+' note right of UC2
+'   5 techniques :
+'   FFT, Bruit, ELA,
+'   JPEG Grid, Entropie
+' end note
+
+' note right of UC3
+'   10 techniques :
+'   7 (V8) + 3 (V9)
+'   DCT, Co-occurrence, ZED
+' end note
+
+' note bottom of GP
+'   Accès simplifié
+'   (mode Grand Public)
+' end note
+
+' note bottom of EX
+'   Accès complet
+'   (métriques détaillées)
+' end note
+
+@enduml
